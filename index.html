@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget Bestie</title>
+<meta name="description" content="A personal money tracker app in soft mauve and cream. Enter earnings from two clients, expenses (including your own added items) and savings for each bi-weekly cut off, and see a monthly dashboard with ring gauges, a spending breakdown and a month-by-month chart. Also known as a budget planner, payday tracker or savings dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600&display=swap">
+<style>
+/* VOICE: soft, friendly, tidy, a personal planner, not a bank
+   IDEA: a rounded mauve app shell like a pastel school portal, cards on cream
+   PICTURE: three ring gauges in a mauve rail, plus bars and a month chart
+   COLOUR and TYPE: mauve #8e6c86, cream #f6efe9, rose/teal/gold rings; Lexend
+   LAYOUT: sidebar + main grid + right rail; stacks to one column on phones */
+:root{color-scheme:light dark;
+--out:light-dark(#d8c3d2,#17111a);--app:light-dark(#f6efe9,#241b23);--side:light-dark(#ece0dc,#2c2129);
+--card:light-dark(#e8d9df,#34262f);--card2:light-dark(#f1e7e6,#3b2c36);--rail:light-dark(#dcc7d3,#2f2230);
+--mauve:light-dark(#8e6c86,#a7839f);--ink:light-dark(#4a3446,#f3e7ef);--soft:light-dark(#7b6476,#c8b3c2);
+--rose:#d9667f;--teal:#5fb0ad;--gold:#e7ad45;--line:light-dark(#d5c2cc,#4a3946);--in:light-dark(#fffaf7,#2a1f28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--out);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.shell{max-width:1240px;margin:clamp(0px,3vw,36px) auto;background:var(--app);border-radius:clamp(0px,3vw,28px);display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 72px);overflow:hidden;box-shadow:0 20px 60px #5a3b5226}
+.side{background:var(--side);padding:28px 18px;display:flex;flex-direction:column;gap:22px}
+.logo{font-size:22px;font-weight:500;color:var(--ink);padding-left:8px}.logo b{color:var(--rose);font-weight:500}
+.me{display:flex;align-items:center;gap:12px;padding:0 8px}
+.av{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7c9d6,#d9667f);display:grid;place-items:center;color:#fff;font-weight:600;font-size:20px;flex:none}
+.me div{font-size:15px;color:var(--soft);line-height:1.3}.me strong{display:block;color:var(--ink);font-weight:500}
+nav{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;min-height:44px}
+nav a svg{width:20px;height:20px;fill:var(--mauve)}
+nav a[aria-current=page]{background:var(--app);font-weight:500}
+nav a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.status{margin-top:auto;font-size:13px;color:var(--soft);padding:0 8px}
+main{padding:28px clamp(16px,3vw,32px) 36px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+h1{font-size:clamp(26px,3.4vw,34px);font-weight:500;margin:0;letter-spacing:.01em;line-height:1.1}
+.pills{display:flex;gap:6px;flex-wrap:wrap;background:var(--card);padding:5px;border-radius:999px}
+.pills button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;font-size:14px;min-height:40px;color:var(--soft)}
+.pills button[aria-pressed=true]{background:var(--mauve);color:#fff}
+</style>
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gate .box{background:var(--app);border-radius:28px;padding:40px 32px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px #5a3b5226}
+.gate h1{margin:8px 0 10px}.gate p{color:var(--soft);margin:0 0 24px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;border:0;background:var(--mauve);color:#fff;border-radius:999px;padding:0 24px;height:50px;font-size:16px;cursor:pointer}
+.gerr{color:var(--rose);font-size:14px;min-height:20px;margin-top:12px}
+.out{font-size:13px;color:var(--soft);padding:0 8px}
+</style>
+<div class="gate" id="gate" hidden><div class="box"><div class="logo">Budget<b>♡</b>Bestie</div><h1>Your money, all cute and tidy</h1><p>Sign in to see your cut offs. Your numbers are private to your Google account and sync to all your devices.</p><button class="gbtn" id="signin" type="button">Sign in with Google</button><div class="gerr" id="gerr"></div></div></div>
+<div class="shell" hidden>
+<aside class="side">
+  <div class="logo">Budget<b>♡</b>Bestie</div>
+  <div class="me"><span class="av" id="av">♡</span><div><strong id="meName">You</strong>2 clients · bi-weekly</div></div>
+  <nav>
+    <a href="#dashboard" id="nav-dashboard"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Dashboard</a>
+    <a href="#cutoffs" id="nav-cutoffs"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 5v10h14V9zM7 2h2v4H7zm8 0h2v4h-2z"/></svg>My cut offs</a>
+  </nav>
+  <div class="status" id="status">Loading your numbers…</div><a href="#" id="signout" class="out">Log out</a>
+</aside>
+<main>
+  <div class="top"><h1 id="hello">HELLO!</h1><div class="pills" id="pills" role="group" aria-label="Month"></div></div>
+
+<style>
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 250px;gap:18px;align-items:start}
+.card{background:var(--card);border-radius:22px;padding:18px 20px}
+.card h2{font-size:16px;font-weight:500;margin:0 0 12px;color:var(--ink)}
+.stats{grid-column:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--card2);border-radius:18px;padding:14px 16px}
+.stat span{font-size:13px;color:var(--soft)}.stat b{display:block;font-size:clamp(18px,2.2vw,24px);font-weight:500;white-space:nowrap}
+.rail{grid-row:1/4;grid-column:3;background:var(--rail);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ring{background:var(--mauve);border-radius:20px;padding:16px;color:#fff;text-align:center}
+.ring p{margin:0 0 6px;font-size:15px}.ring svg{width:120px;height:120px;display:block;margin:0 auto}
+.ring small{display:block;font-size:13px;opacity:.85;margin-top:4px}
+.cos{display:flex;flex-direction:column;gap:10px}
+.co{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:22px;padding:8px 16px 8px 8px}
+.day{width:46px;height:46px;border-radius:50%;border:2px solid var(--mauve);display:grid;place-items:center;font-weight:500;flex:none;line-height:1;font-size:15px;text-align:center}
+.day small{display:block;font-size:10px;color:var(--soft)}
+.co div{flex:1;font-size:14px;line-height:1.35}.co small{color:var(--soft);display:block}.co b{font-weight:500;white-space:nowrap}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{font-size:14px}.bar p{display:flex;justify-content:space-between;gap:10px;margin:0 0 5px}.bar p span:last-child{white-space:nowrap;font-weight:500}
+.track{height:12px;border-radius:999px;background:var(--card2)}.track i{display:block;height:100%;border-radius:999px;background:var(--rose)}
+.empty{color:var(--soft);font-size:14px;margin:0}
+.fig{position:relative;height:250px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.wide{grid-column:1/3}
+@media(max-width:980px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rail{grid-row:auto;grid-column:1/3;flex-direction:row;flex-wrap:wrap}.ring{flex:1 1 160px}}
+@media(max-width:760px){.shell{grid-template-columns:1fr;margin:0;border-radius:0}.side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 16px;gap:12px}.me{display:none}.status{margin:0;width:100%}nav{flex-direction:row;margin:0}.dash{grid-template-columns:1fr}.stats,.wide,.rail{grid-column:1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="view-dashboard" class="dash" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="card"><h2>My cut offs</h2><div class="cos" id="cos"></div></div>
+  <div class="card"><h2>Where the money went</h2><div class="bars" id="bars"></div></div>
+  <aside class="rail" id="rail"></aside>
+  <div class="card wide"><h2>Month by month · Dec to Mar</h2><div class="fig"><svg id="chart" role="img" aria-label="Earned, spent and saved for each month"></svg></div>
+    <div class="legend"><span><i style="background:var(--mauve)"></i>Earned</span><span><i style="background:var(--rose)"></i>Spent</span><span><i style="background:var(--teal)"></i>Saved</span></div></div>
+  <div class="card wide" id="q1"></div>
+</section>
+
+<style>
+.cut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sheet{background:var(--card);border-radius:22px;padding:18px}
+.sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--mauve);color:#fff;border-radius:14px;padding:8px 10px 8px 14px;margin-bottom:6px}
+.sheet header h2{margin:0;font-size:17px;font-weight:500}
+.sheet header input{height:38px;border:0;border-radius:10px;padding:0 10px;background:#ffffff2e;color:#fff;font-size:15px;color-scheme:dark}
+.grp{font-size:13px;color:var(--soft);margin:14px 4px 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;padding:3px 4px}
+.row.cus{grid-template-columns:minmax(0,1fr) 120px 40px}
+.row label{font-size:15px}
+.row input{width:100%;height:44px;border:1px solid var(--line);background:var(--in);border-radius:12px;padding:0 12px;font-size:16px}
+.row input.amt{text-align:right}
+.x{width:40px;height:40px;border:0;border-radius:50%;background:var(--card2);cursor:pointer;font-size:18px;color:var(--soft)}
+.add{margin:6px 4px 0;border:1px dashed var(--mauve);background:none;color:var(--mauve);border-radius:12px;height:44px;width:calc(100% - 8px);cursor:pointer;font-weight:500}
+.tot{display:flex;justify-content:space-between;padding:8px 8px;margin-top:4px;border-top:1px solid var(--line);font-weight:500}
+.left{display:flex;justify-content:space-between;align-items:center;margin-top:14px;background:var(--card2);border-radius:16px;padding:14px 16px;font-weight:500}
+.left b{font-size:22px;font-weight:600;white-space:nowrap}.neg{color:var(--rose)}
+.hint{font-size:14px;color:var(--soft);margin:0 0 14px}
+@media(max-width:760px){.cut{grid-template-columns:1fr}}
+</style>
+<section id="view-cutoffs" hidden>
+  <p class="hint">Type what came in and went out on each payday. Add your own expenses with “+ Add expense”. Everything adds itself up and saves to your account as you type.</p>
+  <div class="cut" id="cut"></div>
+</section>
+</main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAc-Ry84R-h1VIocYZalxjUXO8FDr8-bDc",authDomain:"budget-bestie-844fb.firebaseapp.com",projectId:"budget-bestie-844fb",storageBucket:"budget-bestie-844fb.firebasestorage.app",messagingSenderId:"855038318327",appId:"1:855038318327:web:fd9dfc1c54f6365606a5f2"});
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=initializeFirestore(app,{})}
+const auth=getAuth(app);const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
+const fb={auth,db,provider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut,collection,doc,setDoc,onSnapshot};
+{
+const MONTHS=[{k:'dec',short:'Dec'},{k:'jan',short:'Jan'},{k:'feb',short:'Feb'},{k:'mar',short:'Mar'}];
+const EXP=['Groceries','Internet','Water','Gas','AI tool','Eating out','Transport','Shopping','Fun','Health','Family','Other'];
+const SAV=['Savings','Emergency fund'];
+const DATES={dec1:'2026-12-15',dec2:'2026-12-20',jan1:'2027-01-05',jan2:'2027-01-20',feb1:'2027-02-05',feb2:'2027-02-20',mar1:'2027-03-05',mar2:'2027-03-20'};
+const peso=n=>'₱'+Math.round(n).toLocaleString('en-US');
+const pesoS=n=>(n<0?'-':'')+peso(Math.abs(n));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keys=[];MONTHS.forEach((m,mi)=>[0,1].forEach(h=>keys.push({id:m.k+(h+1),mi,h})));
+function blank(id){const e={};EXP.forEach(x=>e[x]=0);return{v:2,date:DATES[id],c1:0,c2:0,exp:e,custom:[],sav:{Savings:0,'Emergency fund':0}}}
+function clean(d,id){const o=blank(id);if(!d)return o;if(typeof d.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&d.v===2)o.date=d.date;
+  ['c1','c2'].forEach(f=>{if(typeof d[f]==='number')o[f]=d[f]});
+  ['exp','sav'].forEach(g=>{if(d[g])Object.keys(o[g]).forEach(x=>{if(typeof d[g][x]==='number')o[g][x]=d[g][x]})});
+  if(Array.isArray(d.custom))o.custom=d.custom.filter(c=>c&&typeof c.n==='string').slice(0,60).map(c=>({n:c.n.slice(0,40),v:typeof c.v==='number'?c.v:0}));return o}
+const data={};keys.forEach(k=>data[k.id]=blank(k.id));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const spentOf=d=>sum(Object.values(d.exp))+sum(d.custom.map(c=>c.v));
+const calc=d=>{const earned=d.c1+d.c2,spent=spentOf(d),saved=sum(Object.values(d.sav));return{earned,spent,saved,left:earned-spent-saved}};
+const fmtDate=(s,o)=>{const[y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',o)};
+const label=k=>`Cut off ${k.h+1} · ${fmtDate(data[k.id].date,{month:'short',day:'numeric'})}`;
+function month(mi){const t={earned:0,spent:0,saved:0,left:0,exp:new Map()};
+  keys.filter(k=>k.mi===mi).forEach(k=>{const d=data[k.id],c=calc(d);for(const f of['earned','spent','saved','left'])t[f]+=c[f];
+    const add=(n,v)=>{n=n.trim()||'Unnamed';const key=n.toLowerCase();const e=t.exp.get(key)||{n,v:0};e.v+=+v||0;t.exp.set(key,e)};
+    EXP.forEach(x=>add(x,d.exp[x]));d.custom.forEach(c=>add(c.n,c.v))});return t}
+let cur=0;try{const s=localStorage.getItem('bb-month');if(s!==null&&+s>=0&&+s<4)cur=+s}catch(e){}
+
+const $=id=>document.getElementById(id);
+function pills(){$('pills').innerHTML=MONTHS.map((m,i)=>`<button type="button" data-m="${i}" aria-pressed="${i===cur}">${m.short}</button>`).join('')}
+$('pills').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.m;try{localStorage.setItem('bb-month',cur)}catch(x){}render()});
+
+function ring(name,pct,color,note){const r=46,c=2*Math.PI*r,p=Math.max(0,Math.min(1,pct));
+  return `<div class="ring"><p>${name}</p><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#ffffff33" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" fill="#fff" font-size="22" font-family="Lexend">${Math.round(pct*100)}%</text></svg><small>${note}</small></div>`}
+
+function dash(){const m=month(cur),M=MONTHS[cur];
+  $('stats').innerHTML=[['Earned',m.earned],['Spent',m.spent],['Saved',m.saved],['Money left',m.left]].map(([l,v])=>`<div class="stat"><span>${l} in ${M.short}</span><b class="${v<0?'neg':''}">${pesoS(v)}</b></div>`).join('');
+  $('cos').innerHTML=keys.filter(k=>k.mi===cur).map(k=>{const d=data[k.id],c=calc(d);return`<div class="co"><span class="day">${fmtDate(d.date,{day:'numeric'})}<small>${fmtDate(d.date,{month:'short'})}</small></span><div>Cut off ${k.h+1}<small>In ${peso(c.earned)} · out ${peso(c.spent)} · saved ${peso(c.saved)}</small></div><b class="${c.left<0?'neg':''}">${pesoS(c.left)} left</b></div>`}).join('');
+  const items=[...m.exp.values()].filter(x=>x.v>0).sort((a,b)=>b.v-a.v);const top=items.length?items[0].v:1;
+  $('bars').innerHTML=items.length?items.map(x=>`<div class="bar"><p><span>${esc(x.n)}</span><span>${peso(x.v)}</span></p><div class="track"><i style="width:${Math.max(3,x.v/top*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="empty">Nothing spent yet this month. Add expenses under My cut offs.</p>';
+  const e=m.earned;
+  $('rail').innerHTML=e>0?ring('Saved',m.saved/e,'var(--teal)',`${peso(m.saved)} of your pay`)+ring('Spent',m.spent/e,'var(--rose)',`${peso(m.spent)} of your pay`)+ring('Left to enjoy',Math.max(0,m.left)/e,'var(--gold)',`${pesoS(m.left)} free`)
+    :'<div class="ring"><p>Your rings fill up</p><small>once you enter what you earned this month.</small></div>';
+  const q={earned:0,spent:0,saved:0,left:0};[1,2,3].forEach(i=>{const t=month(i);for(const f in q)q[f]+=t[f]});
+  $('q1').innerHTML=`<h2>Q1 so far · Jan to Mar</h2><div class="stats" style="grid-column:auto">${[['Earned',q.earned],['Spent',q.spent],['Saved',q.saved],['Money left',q.left]].map(([l,v])=>`<div class="stat"><span>${l}</span><b class="${v<0?'neg':''}">${pesoS(v)}</b></div>`).join('')}</div>`;
+  draw()}
+
+const s=$('chart');
+function draw(){if($('view-dashboard').hidden)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const ms=MONTHS.map((x,i)=>({n:x.short,...month(i)}));const max=Math.max(1,...ms.map(x=>Math.max(x.earned,x.spent,x.saved)));
+  const step=max>40000?20000:max>10000?5000:max>2000?1000:500;const top=Math.ceil(max/step)*step;
+  const L=W<520?8:56,B=28,T=10,ph=H-B-T,pw=W-L-8,band=pw/ms.length,bw=Math.min(26,band/4.5);const y=v=>T+ph-ph*v/top;
+  let g='';for(let v=0;v<=top;v+=step){g+=`<line x1="${L}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;if(W>=520)g+=`<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${v>=1000?'₱'+v/1000+'K':'₱'+v}</text>`}
+  ms.forEach((m,i)=>{const cx=L+band*i+band/2;[['earned','var(--mauve)'],['spent','var(--rose)'],['saved','var(--teal)']].forEach(([f,c],k)=>{const v=Math.max(0,m[f]),x=cx+(k-1.5)*(bw+3);g+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${ph*v/top}" rx="5" fill="${c}"><title>${m.n} ${f}: ${peso(m[f])}</title></rect>`});
+    g+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="13" fill="${i===cur?'var(--ink)':'var(--soft)'}" font-weight="${i===cur?600:400}">${m.n}</text>`});
+  s.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+const fid=(id,g,x)=>`${id}-${g}-${String(x).replace(/\W/g,'')}`;
+function field(id,g,x,v){const f=fid(id,g,x);return`<div class="row"><label for="${f}">${esc(x)}</label><input class="amt" id="${f}" data-k="${id}" data-g="${g}" data-x="${esc(x)}" type="text" inputmode="decimal" value="${v||''}" placeholder="0" autocomplete="off"></div>`}
+function custom(id,c,i){return`<div class="row cus"><input aria-label="Expense name" id="${id}-cn-${i}" data-k="${id}" data-g="cn" data-i="${i}" type="text" value="${esc(c.n)}" placeholder="What was it?" maxlength="40" autocomplete="off"><input class="amt" aria-label="Amount" id="${id}-cv-${i}" data-k="${id}" data-g="cv" data-i="${i}" type="text" inputmode="decimal" value="${c.v||''}" placeholder="0" autocomplete="off"><button type="button" class="x" data-k="${id}" data-del="${i}" aria-label="Remove ${esc(c.n||'expense')}">×</button></div>`}
+function cuts(){$('cut').innerHTML=keys.filter(k=>k.mi===cur).map(k=>{const d=data[k.id];
+  return`<div class="sheet"><header><h2>Cut off ${k.h+1}</h2><input type="date" aria-label="Payday for cut off ${k.h+1}" data-k="${k.id}" data-g="date" value="${esc(d.date)}"></header>
+  <div class="grp">Earnings</div>${field(k.id,'c','Client 1',d.c1)}${field(k.id,'c','Client 2',d.c2)}<div class="tot"><span>Total earned</span><span id="${k.id}-earned"></span></div>
+  <div class="grp">Expenses</div>${EXP.map(x=>field(k.id,'exp',x,d.exp[x])).join('')}${d.custom.map((c,i)=>custom(k.id,c,i)).join('')}
+  <button type="button" class="add" data-add="${k.id}">+ Add expense</button><div class="tot"><span>Total spent</span><span id="${k.id}-spent"></span></div>
+  <div class="grp">Savings</div>${SAV.map(x=>field(k.id,'sav',x,d.sav[x])).join('')}<div class="tot"><span>Total saved</span><span id="${k.id}-saved"></span></div>
+  <div class="left"><span>Money left</span><b id="${k.id}-left"></b></div></div>`}).join('');totals()}
+function totals(){keys.filter(k=>k.mi===cur).forEach(k=>{const c=calc(data[k.id]);for(const f of['earned','spent','saved'])$(k.id+'-'+f).textContent=peso(c[f]);const l=$(k.id+'-left');l.textContent=pesoS(c.left);l.className=c.left<0?'neg':''})}
+const num=t=>parseFloat(String(t).replace(/[^0-9.]/g,''))||0;
+$('cut').addEventListener('input',e=>{const t=e.target,id=t.dataset.k;if(!id)return;const d=data[id],g=t.dataset.g;
+  if(g==='date'){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value))d.date=t.value;else return}
+  else if(g==='c')d[t.dataset.x==='Client 1'?'c1':'c2']=num(t.value);
+  else if(g==='cn')d.custom[+t.dataset.i].n=t.value.slice(0,40);
+  else if(g==='cv')d.custom[+t.dataset.i].v=num(t.value);
+  else d[g][t.dataset.x]=num(t.value);
+  totals();save(id)});
+$('cut').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),x=e.target.closest('[data-del]');
+  if(a){const d=data[a.dataset.add];if(d.custom.length>=60)return;d.custom.push({n:'',v:0});cuts();const i=d.custom.length-1;$(a.dataset.add+'-cn-'+i).focus();save(a.dataset.add)}
+  if(x){const d=data[x.dataset.k];d.custom.splice(+x.dataset.del,1);cuts();save(x.dataset.k)}});
+
+function view(){const v=location.hash==='#cutoffs'?'cutoffs':'dashboard';$('view-dashboard').hidden=v!=='dashboard';$('view-cutoffs').hidden=v!=='cutoffs';
+  $('nav-dashboard').setAttribute('aria-current',v==='dashboard'?'page':'false');$('nav-cutoffs').setAttribute('aria-current',v==='cutoffs'?'page':'false');render()}
+function render(){pills();if(!$('view-dashboard').hidden)dash();else cuts()}
+addEventListener('hashchange',()=>{if(col)view()});
+
+/* Backend: Firebase (Firestore + Google sign-in). One private document per cut off at
+   users/<your uid>/cutoffs/<id>. Firestore keeps an offline copy and syncs when you're back online. */
+const ready={v:false};let col=null;const timers={},dirty=new Set();
+const status=t=>$('status').textContent=t;
+const stamp=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+function save(id){dirty.add(id);status('Saving…');clearTimeout(timers[id]);timers[id]=setTimeout(()=>push(id),700)}
+async function push(id){clearTimeout(timers[id]);if(!col)return;const body=JSON.parse(JSON.stringify(data[id]));
+  try{await fb.setDoc(fb.doc(col,id),body);if(JSON.stringify(body)===JSON.stringify(data[id]))dirty.delete(id);
+    status(dirty.size?'Saving…':(navigator.onLine?`All saved ♡ ${stamp()}`:'Offline. Saved on this device, will sync when you’re back online.'))}
+  catch(e){status('Connection hiccup. Retrying…');timers[id]=setTimeout(()=>push(id),5000)}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dirty.forEach(id=>push(id))});
+addEventListener('online',()=>{dirty.forEach(id=>push(id));status(`All saved ♡ ${stamp()}`)});
+addEventListener('offline',()=>status('Offline. Changes are kept on this device and will sync later.'));
+let unsub=null;
+fb.onAuthStateChanged(fb.auth,u=>{
+  if(unsub){unsub();unsub=null}
+  if(!u){col=null;keys.forEach(k=>data[k.id]=blank(k.id));$('gate').hidden=false;document.querySelector('.shell').hidden=true;return}
+  $('gate').hidden=true;document.querySelector('.shell').hidden=false;
+  const first=(u.displayName||'there').split(' ')[0];
+  $('hello').textContent=`HELLO, ${first.toUpperCase()}!`;$('meName').textContent=u.displayName||u.email||'You';$('av').textContent=(first[0]||'♡').toUpperCase();
+  col=fb.collection(fb.db,'users',u.uid,'cutoffs');status('Loading your numbers…');let first2=true;
+  unsub=fb.onSnapshot(col,{includeMetadataChanges:false},snap=>{
+    snap.docs.forEach(d=>{const k=keys.find(x=>x.id===d.id);if(k&&!dirty.has(k.id))data[k.id]=clean(d.data(),k.id)});
+    if(first2){first2=false;status(snap.metadata.fromCache?'Offline copy. Will sync when online.':`All saved ♡ ${stamp()}`);render()}
+    else if(!$('view-cutoffs').contains(document.activeElement))render()},
+    e=>status(e.code==='permission-denied'?'Your database rules are blocking saves. Check the Firestore rules.':'Could not reach the database. Retrying…'));
+  view()});
+$('signin').addEventListener('click',async()=>{$('gerr').textContent='';try{await fb.signInWithPopup(fb.auth,fb.provider)}
+  catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')fb.signInWithRedirect(fb.auth,fb.provider);else if(e.code!=='auth/popup-closed-by-user')$('gerr').textContent='Sign-in did not work: '+(e.code||e.message)}});
+$('signout').addEventListener('click',e=>{e.preventDefault();fb.signOut(fb.auth)});
+}
+</script>
+
+</body>
+</html>
